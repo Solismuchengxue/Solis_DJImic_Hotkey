@@ -1,6 +1,7 @@
 param(
     [Parameter(Mandatory)][string]$Package,
-    [Parameter(Mandatory)][string]$UpstreamArchive
+    [Parameter(Mandatory)][string]$UpstreamArchive,
+    [switch]$RequireMediaGuard
 )
 
 $ErrorActionPreference = 'Stop'
@@ -15,6 +16,11 @@ try {
     if ($files | Where-Object Name -eq 'AutoHotkey.chm') { throw 'The package still includes AutoHotkey.chm.' }
     foreach ($name in 'app/ui/Main.ahk','app/DJI_Mic_Hotkey.ahk','config/DJI_Mic_Hotkey.ini','docs/使用说明.html','LICENSES/GPL-2.0.txt') {
         if (!$archive.GetEntry($name)) { throw "Required package file missing: $name" }
+    }
+    $guardScript = $archive.GetEntry('app/ui/MediaVolumeGuard.ahk')
+    $guardLibrary = $archive.GetEntry('app/native/SolisMediaVolumeGuard.dll')
+    if (($RequireMediaGuard -or $guardScript -or $guardLibrary) -and (!$guardScript -or !$guardLibrary)) {
+        throw 'Portable package media-volume guard is incomplete.'
     }
     foreach ($entry in $upstream.Entries | Where-Object { $_.Name -and ($_.FullName -ceq 'AutoHotkey64.exe' -or $_.FullName.StartsWith('UX/')) }) {
         $shipped = $archive.GetEntry('runtime/' + $entry.FullName)

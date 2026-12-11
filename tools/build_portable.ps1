@@ -51,7 +51,7 @@ function Copy-VerifiedArchive([string]$Name, [string]$ExpectedHash) {
     return $copy
 }
 
-function Build-Launcher([IO.Compression.ZipArchive]$Archive, [string]$Directory) {
+function Build-NativePayload([IO.Compression.ZipArchive]$Archive, [string]$Directory) {
     $vswhere = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Microsoft Visual Studio/Installer/vswhere.exe'
     if (!(Test-Path -LiteralPath $vswhere -PathType Leaf)) { throw '构建启动入口需要 Visual Studio 或 Visual Studio Build Tools 的 MSVC x64 工具和 Windows SDK。' }
     $installation = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -60,6 +60,7 @@ function Build-Launcher([IO.Compression.ZipArchive]$Archive, [string]$Directory)
     if (!(Test-Path -LiteralPath $vcvars -PathType Leaf)) { throw '找不到 MSVC x64 构建入口。' }
 
     [IO.Compression.ZipFileExtensions]::ExtractToFile((Get-ArchiveEntry $Archive 'launcher/main.c'), (Join-Path $Directory 'main.c'))
+    [IO.Compression.ZipFileExtensions]::ExtractToFile((Get-ArchiveEntry $Archive 'launcher/media_volume_guard.c'), (Join-Path $Directory 'media_volume_guard.c'))
     [IO.Compression.ZipFileExtensions]::ExtractToFile((Get-ArchiveEntry $Archive 'assets/logo.ico'), (Join-Path $Directory 'logo.ico'))
     [IO.File]::WriteAllText((Join-Path $Directory 'launcher.rc'), '1 ICON "logo.ico"', $utf8)
     $buildCommands = @'
@@ -69,6 +70,8 @@ if errorlevel 1 exit /b 1
 rc.exe /nologo launcher.rc
 if errorlevel 1 exit /b 1
 cl.exe /nologo /utf-8 /MT /O1 /W4 /WX /Brepro /Fe:launcher.exe main.c launcher.res user32.lib /link /SUBSYSTEM:WINDOWS /Brepro
+if errorlevel 1 exit /b 1
+cl.exe /nologo /utf-8 /MT /O1 /W4 /WX /Brepro /LD /Fe:SolisMediaVolumeGuard.dll media_volume_guard.c user32.lib /link /Brepro
 exit /b %errorlevel%
 '@
     [IO.File]::WriteAllText((Join-Path $Directory 'build-launcher.cmd'), ($buildCommands -replace '\r?\n', "`r`n"), $utf8)
@@ -93,7 +96,10 @@ exit /b %errorlevel%
         }
         if ($process.ExitCode -ne 0) { throw "构建启动入口失败：$($stdout.Result)`n$($stderr.Result)" }
     } finally { $process.Dispose() }
-    Get-Item -LiteralPath (Join-Path $Directory 'launcher.exe')
+    [pscustomobject]@{
+        Launcher = Get-Item -LiteralPath (Join-Path $Directory 'launcher.exe')
+        MediaGuard = Get-Item -LiteralPath (Join-Path $Directory 'SolisMediaVolumeGuard.dll')
+    }
 }
 
 function Add-PackageFile([string]$Name, $Content) {
@@ -190,7 +196,9 @@ try {
 
     $packageNames = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $packageFiles = [Collections.Generic.SortedDictionary[string, object]]::new([StringComparer]::Ordinal)
-    Add-PackageFile 'DJI 听写.exe' (Build-Launcher $sourceZip (Get-BuildDirectory (Join-Path $scratch 'launcher')))
+    $native = Build-NativePayload $sourceZip (Get-BuildDirectory (Join-Path $scratch 'launcher'))
+    Add-PackageFile 'DJI 听写.exe' $native.Launcher
+    Add-PackageFile 'app/native/SolisMediaVolumeGuard.dll' $native.MediaGuard
     Add-PackageFile 'runtime/AutoHotkey64.exe' (Get-ArchiveEntry $runtimeZip 'AutoHotkey64.exe')
     Add-PackageFile 'LICENSES/AutoHotkey-license.txt' (Get-ArchiveEntry $runtimeZip 'license.txt')
     $sourceFiles = [ordered]@{
@@ -205,7 +213,7 @@ try {
     foreach ($file in $sourceFiles.GetEnumerator()) {
         Add-PackageFile $file.Key (Get-ArchiveEntry $sourceZip $file.Value)
     }
-    foreach ($name in @('app/DJI_Mic_Hotkey.ahk', 'app/ui/Main.ahk', 'app/ui/PortableBinding.ahk', 'config/DJI_Mic_Hotkey.ini')) {
+    foreach ($name in @('app/DJI_Mic_Hotkey.ahk', 'app/ui/Main.ahk', 'app/ui/PortableBinding.ahk', 'app/ui/MediaVolumeGuard.ahk', 'config/DJI_Mic_Hotkey.ini')) {
         $null = Get-ArchiveEntry $sourceZip $name
     }
     foreach ($entry in $sourceZip.Entries) {

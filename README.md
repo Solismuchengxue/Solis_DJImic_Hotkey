@@ -6,9 +6,11 @@
 
 当前实测设备为 **DJI Mic Mini 2S**，覆盖本机、RDP 窗口和全屏的 ChatGPT 输入框听写。
 
+支持 Windows 11 x64。[最新正式版与 SHA256](https://github.com/Solismuchengxue/Solis_DJImic_Hotkey/releases/latest)
+
 ## 🚀 第一次使用
 
-1. **下载并打开。** 在 Windows x64 上，从 [GitHub Releases](https://github.com/Solismuchengxue/Solis_DJImic_Hotkey/releases) 的 Assets 下载 `Solis_DJImic_Hotkey_v<版本号>_windows-x64.zip`。右键「全部解压缩」，打开解压后的目录，双击 `DJI 听写.exe`。便携包自带 AutoHotkey。
+1. **下载并打开。** 从[最新正式版](https://github.com/Solismuchengxue/Solis_DJImic_Hotkey/releases/latest)下载 `Solis_DJImic_Hotkey_v<版本号>_windows-x64.zip`。右键「全部解压缩」，打开解压后的目录，双击 `DJI 听写.exe`。便携包自带 AutoHotkey。
 2. 把 USB-C 接收器插到本机，打开发射器并确认已配对。在 Windows 和 ChatGPT 的麦克风设置中选择 `Wireless Mic Rx`。
 3. 在 ChatGPT 的「设置 → 语音 → 听写 → 单击快捷键」设为 `Ctrl+Shift+D`，上方的按住或双击入口保持关闭。点进聊天输入框，用键盘按一次开始听写，说一句话，再按一次结束。看到文字出现在输入框后，再试 DJI。
 4. 回到 DJI 听写主窗口，点「启动绑定」，确认显示「运行中」。重新点进 ChatGPT 输入框，短按一次 **DJI 发射器**的按钮开始听写，说完再短按一次结束。确认转写正确后发送。
@@ -21,11 +23,11 @@
 
 DJI 发射器短按会发出 Windows 的「音量加」事件。程序用这个事件触发听写。默认关闭拦截，所以短按 DJI 时可能同时调高系统音量。
 
-如果希望 DJI 短按只触发听写，在主窗口点「高级设置」，勾选「拦截音量加键」，再点「保存」。绑定运行时，实体键盘和其他设备的音量加也会被拦截。可用 Windows 音量滑块调音量，或取消勾选、暂停、停止绑定或退出程序来恢复实体音量加键。
+如果希望 DJI 短按只触发听写，在主窗口点「高级设置」，勾选「拦截音量加键」，再点「保存」。`v0.1.2` 补齐了 Windows 媒体音量加命令的拦截。绑定运行时，实体键盘和其他设备的音量加也会被拦截。可用 Windows 音量滑块调音量，或取消勾选、暂停、停止绑定或退出程序来恢复实体音量加键。
 
 ## 界面预览
 
-`v0.1.1` 开发版的 Windows 实际界面。
+Windows 实际界面，展示 `v0.1.1` 的操作流程。
 
 | 主窗口 | 更改快捷键 | 高级设置 | DJI 按钮测试 |
 | :---: | :---: | :---: | :---: |

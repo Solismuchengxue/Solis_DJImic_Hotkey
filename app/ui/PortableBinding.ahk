@@ -1,5 +1,6 @@
 #Requires AutoHotkey v2.0
 #Include %A_LineFile%\..\..\DJI_Mic_Hotkey.ahk
+#Include %A_LineFile%\..\MediaVolumeGuard.ahk
 
 class PortableBinding extends DjiMicHotkey {
     DefaultLocal => '^+d'
@@ -9,6 +10,8 @@ class PortableBinding extends DjiMicHotkey {
         if !FileExist(configPath)
             throw Error('未找到便携配置。请完整解压程序后重试。')
         super.__New(configPath)
+        SplitPath A_LineFile,, &uiDirectory
+        this.MediaGuard := MediaVolumeGuard(uiDirectory '\..\native\SolisMediaVolumeGuard.dll')
         this.DialogOpen := false
         this.Observer := false
     }
@@ -16,6 +19,20 @@ class PortableBinding extends DjiMicHotkey {
     SetDialogOpen(open) {
         this.DialogOpen := open
         this.Generation += 1
+    }
+
+    SetVolumeBlock(enabled) {
+        if !enabled {
+            try this.MediaGuard.Stop()
+            finally super.SetVolumeBlock(false)
+            return
+        }
+        super.SetVolumeBlock(true)
+        try this.MediaGuard.Start()
+        catch as failure {
+            super.SetVolumeBlock(false)
+            throw failure
+        }
     }
 
     CanSend(target, generation) {
